@@ -1,0 +1,409 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model activity_log {
+  id         Int                @id @default(autoincrement())
+  user_id    Int?
+  username   String?            @db.VarChar(100)
+  role       activity_log_role?
+  aksi       String?            @db.VarChar(50)
+  modul      String?            @db.VarChar(50)
+  deskripsi  String?            @db.Text
+  ref_id     Int?
+  ip_address String?            @db.VarChar(45)
+  created_at DateTime           @default(now()) @db.Timestamp(0)
+
+  @@index([aksi, created_at], map: "idx_activity_aksi_created")
+  @@index([modul, created_at], map: "idx_activity_modul_created")
+  @@index([username, created_at], map: "idx_activity_user_created")
+}
+
+model admin {
+  id_admin                   Int                          @id @default(autoincrement())
+  nama                       String                       @unique(map: "uk_admin_nama") @db.VarChar(100)
+  is_active                  Boolean                      @default(true)
+  created_at                 DateTime                     @default(now()) @db.Timestamp(0)
+  surat_penunjukan_keagenan  surat_penunjukan_keagenan[]
+  surat_perjanjian_kerjasama surat_perjanjian_kerjasama[]
+}
+
+model customer_aliases {
+  id                    Int      @id @default(autoincrement())
+  customer_id           Int
+  alias_name            String   @db.VarChar(150)
+  alias_name_normalized String   @unique(map: "uq_customer_aliases_normalized") @db.VarChar(180)
+  source                String   @default("manual") @db.VarChar(30)
+  created_at            DateTime @default(now()) @db.Timestamp(0)
+  updated_at            DateTime @default(now()) @db.Timestamp(0)
+
+  @@index([alias_name], map: "idx_customer_aliases_alias")
+  @@index([customer_id], map: "idx_customer_aliases_customer")
+}
+
+model customer_sales {
+  id          Int      @id @default(autoincrement())
+  customer_id Int
+  sales_id    Int
+  is_primary  Boolean  @default(false)
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+
+  @@unique([customer_id, sales_id], map: "uq_customer_sales")
+  @@index([customer_id], map: "idx_customer_sales_customer")
+  @@index([customer_id, is_primary], map: "idx_customer_sales_primary")
+  @@index([sales_id], map: "idx_customer_sales_sales")
+}
+
+model customers {
+  id_customer     Int      @id @default(autoincrement())
+  nama            String   @db.VarChar(150)
+  nama_normalized String   @unique(map: "uq_customers_nama_normalized") @db.VarChar(180)
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now()) @db.Timestamp(0)
+  updated_at      DateTime @default(now()) @db.Timestamp(0)
+
+  @@index([is_active], map: "idx_customers_is_active")
+  @@index([nama], map: "idx_customers_nama")
+}
+
+model faktur {
+  id           Int      @id @default(autoincrement())
+  tahun        Int
+  no_faktur    String   @db.VarChar(50)
+  tgl_faktur   DateTime @db.Date
+  customer     String   @db.VarChar(255)
+  customer_id  Int?
+  nilai_faktur BigInt
+  no_so        String   @db.VarChar(255)
+  sales_id     Int?
+  sales_name   String?  @db.VarChar(255)
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+  sales        sales?   @relation(fields: [sales_id], references: [id_sales], map: "fk_faktur_sales")
+
+  @@unique([tahun, no_faktur], map: "uniq_faktur")
+  @@index([customer], map: "idx_faktur_customer")
+  @@index([customer_id], map: "idx_faktur_customer_id")
+  @@index([no_so], map: "idx_faktur_no_so")
+  @@index([no_so, tgl_faktur], map: "idx_faktur_no_so_tgl")
+  @@index([sales_id, tahun], map: "idx_faktur_sales_tahun")
+  @@index([tahun, tgl_faktur], map: "idx_faktur_tahun_tgl")
+  @@index([sales_id], map: "idx_sales")
+  @@index([tahun], map: "idx_tahun")
+}
+
+model kp {
+  id          Int       @id @default(autoincrement())
+  tahun       Int
+  tanggal     DateTime? @db.Date
+  no_kp       String?   @db.VarChar(50)
+  no_rv       String?   @db.VarChar(50)
+  cust        String?   @db.VarChar(100)
+  customer_id Int?
+  sales       String?   @db.VarChar(100)
+  sales_id    Int?
+  item        String?   @db.VarChar(100)
+  project     String?   @db.VarChar(100)
+  admin       String?   @db.VarChar(100)
+  admin_id    Int?
+  lampiran    String?   @db.VarChar(255)
+
+  @@index([admin_id], map: "idx_kp_admin_id")
+  @@index([admin_id, tahun], map: "idx_kp_admin_tahun")
+  @@index([cust], map: "idx_kp_cust")
+  @@index([customer_id], map: "idx_kp_customer_id")
+  @@index([customer_id], map: "idx_kp_customer_id_stats")
+  @@index([sales_id], map: "idx_kp_sales_id")
+  @@index([sales_id, tahun], map: "idx_kp_sales_tahun")
+  @@index([tahun, no_kp], map: "idx_kp_tahun_nokp")
+  @@index([admin_id], map: "idx_ph_admin_id")
+  @@index([sales_id], map: "idx_ph_sales_id")
+  @@index([tahun], map: "idx_ph_tahun")
+  @@index([tahun, tanggal], map: "idx_ph_tahun_tanggal")
+  @@index([tahun], map: "idx_tahun")
+}
+
+model packing_list {
+  id         Int       @id @default(autoincrement())
+  tanggal    DateTime  @db.Date
+  sales_id   Int?
+  admin_id   Int?
+  cust       String    @db.VarChar(200)
+  attn       String?   @db.VarChar(200)
+  no_po      String?   @db.VarChar(120)
+  item       String?   @db.Text
+  delivery   String?   @db.Text
+  file_pdf   String?   @db.VarChar(255)
+  created_at DateTime? @default(now()) @db.DateTime(0)
+  updated_at DateTime? @default(now()) @db.DateTime(0)
+
+  @@index([admin_id], map: "idx_packing_list_admin")
+  @@index([sales_id], map: "idx_packing_list_sales")
+}
+
+model permissions {
+  id               Int                @id @default(autoincrement())
+  module_key       String             @db.VarChar(64)
+  action_key       String             @db.VarChar(32)
+  created_at       DateTime           @default(now()) @db.Timestamp(0)
+  user_permissions user_permissions[]
+
+  @@unique([module_key, action_key], map: "uniq_module_action")
+}
+
+model ph {
+  id          Int       @id @default(autoincrement())
+  tahun       Int
+  tanggal     DateTime? @db.Date
+  no_ph       String?   @db.VarChar(50)
+  no_rv       String?   @db.VarChar(50)
+  cust        String?   @db.VarChar(100)
+  customer_id Int?
+  sales       String?   @db.VarChar(100)
+  sales_id    Int?
+  item        String?   @db.VarChar(100)
+  project     String?   @db.VarChar(100)
+  admin       String?   @db.VarChar(100)
+  admin_id    Int?
+  lampiran    String?   @db.VarChar(255)
+
+  @@index([admin_id], map: "idx_ph_admin_id")
+  @@index([admin_id, tahun], map: "idx_ph_admin_tahun")
+  @@index([cust], map: "idx_ph_cust")
+  @@index([customer_id], map: "idx_ph_customer_id")
+  @@index([customer_id], map: "idx_ph_customer_id_stats")
+  @@index([sales_id], map: "idx_ph_sales_id")
+  @@index([sales_id, tahun], map: "idx_ph_sales_tahun")
+  @@index([tahun], map: "idx_ph_tahun")
+  @@index([tahun, no_ph], map: "idx_ph_tahun_noph")
+  @@index([tahun, tanggal], map: "idx_ph_tahun_tanggal")
+  @@index([tahun], map: "idx_tahun")
+}
+
+model sales {
+  id_sales                   Int                          @id @default(autoincrement())
+  nama                       String                       @db.VarChar(100)
+  is_active                  Boolean                      @default(true)
+  created_at                 DateTime                     @default(now()) @db.Timestamp(0)
+  faktur                     faktur[]
+  surat_penunjukan_keagenan  surat_penunjukan_keagenan[]
+  surat_perjanjian_kerjasama surat_perjanjian_kerjasama[]
+}
+
+model sales_order {
+  id          Int       @id @default(autoincrement())
+  tahun       Int?
+  tanggal     DateTime? @db.Date
+  nomor_so    String    @db.VarChar(50)
+  nama_cust   String?   @db.VarChar(150)
+  customer_id Int?
+  sales_id    Int?
+  sales       String?   @db.VarChar(150)
+  nama_barang String?   @db.VarChar(150)
+  nomor_po    String?   @db.VarChar(50)
+  sj1         String?   @db.VarChar(50)
+
+  @@index([customer_id], map: "idx_sales_order_customer_id")
+  @@index([customer_id], map: "idx_sales_order_customer_id_stats")
+  @@index([nama_cust], map: "idx_sales_order_nama_cust")
+  @@index([sales], map: "idx_sales_order_sales")
+  @@index([sales_id], map: "idx_sales_order_sales_id")
+  @@index([tahun, nomor_so], map: "idx_sj_tahun_nomorso")
+  @@index([tanggal, nomor_so], map: "idx_sj_tanggal_nomorso")
+  @@index([nomor_so], map: "idx_surat_jalan_nomor_so")
+  @@index([tahun], map: "idx_surat_jalan_tahun")
+  @@index([tanggal], map: "idx_surat_jalan_tanggal")
+}
+
+model sertifikat {
+  id                  Int      @id @default(autoincrement())
+  nama_sertifikat     String   @db.VarChar(255)
+  nomor_sertifikat    String   @db.VarChar(100)
+  tanggal_berlaku     DateTime @db.Date
+  tanggal_kadaluwarsa DateTime @db.Date
+  catatan             String?  @db.Text
+  file_pdf            String?  @db.VarChar(255)
+  created_at          DateTime @default(now()) @db.Timestamp(0)
+}
+
+model surat_dukungan {
+  id                         Int                                @id @default(autoincrement())
+  no_surduk                  String                             @unique(map: "no_surduk") @db.VarChar(100)
+  tanggal                    DateTime                           @db.Date
+  cust                       String                             @db.VarChar(200)
+  sales_id                   Int?
+  admin_id                   Int?
+  ditujukan                  String?                            @db.Text
+  proyek                     String?                            @db.VarChar(255)
+  status_dokumen_asli        surat_dukungan_status_dokumen_asli @default(belum_dikirim)
+  tanggal_kirim_dokumen_asli DateTime?                          @db.Date
+  file_pdf                   String?                            @db.VarChar(255)
+  created_at                 DateTime?                          @default(now()) @db.DateTime(0)
+  updated_at                 DateTime?                          @default(now()) @db.DateTime(0)
+
+  @@index([admin_id], map: "idx_surduk_admin")
+  @@index([sales_id], map: "idx_surduk_sales")
+}
+
+model surat_garansi_pabrik {
+  id                         Int                                      @id @default(autoincrement())
+  no_surat_garansi           String?                                  @db.VarChar(120)
+  tanggal                    DateTime                                 @db.Date
+  sales_id                   Int?
+  admin_id                   Int?
+  cust                       String                                   @db.VarChar(200)
+  proyek                     String?                                  @db.VarChar(255)
+  status_dokumen_asli        surat_garansi_pabrik_status_dokumen_asli @default(belum_dikirim)
+  tanggal_kirim_dokumen_asli DateTime?                                @db.Date
+  file_pdf                   String?                                  @db.VarChar(255)
+  created_at                 DateTime?                                @default(now()) @db.DateTime(0)
+  updated_at                 DateTime?                                @default(now()) @db.DateTime(0)
+
+  @@index([admin_id], map: "idx_sgp_admin")
+  @@index([sales_id], map: "idx_sgp_sales")
+}
+
+model surat_penunjukan_keagenan {
+  id                         Int                                           @id @default(autoincrement())
+  no_spk                     String                                        @unique(map: "no_spk") @db.VarChar(100)
+  tanggal_surat              DateTime                                      @db.Date
+  agen_nama                  String                                        @db.VarChar(200)
+  sales_id                   Int?
+  admin_id                   Int?
+  wilayah_penunjukan         String                                        @db.VarChar(255)
+  berlaku_mulai              DateTime?                                     @db.Date
+  berlaku_sampai             DateTime?                                     @db.Date
+  status_dokumen_asli        surat_penunjukan_keagenan_status_dokumen_asli @default(belum_dikirim)
+  tanggal_kirim_dokumen_asli DateTime?                                     @db.Date
+  file_pdf                   String?                                       @db.VarChar(255)
+  created_at                 DateTime?                                     @default(now()) @db.DateTime(0)
+  updated_at                 DateTime?                                     @default(now()) @db.DateTime(0)
+  admin                      admin?                                        @relation(fields: [admin_id], references: [id_admin], map: "fk_spk_admin")
+  sales                      sales?                                        @relation(fields: [sales_id], references: [id_sales], map: "fk_spk_sales")
+
+  @@index([admin_id], map: "idx_spk_admin")
+  @@index([sales_id], map: "idx_spk_sales")
+}
+
+model surat_perjanjian_kerjasama {
+  id            Int                                     @id @default(autoincrement())
+  no_spk        String                                  @unique(map: "no_spk") @db.VarChar(100)
+  tanggal       DateTime                                @db.Date
+  sales_id      Int
+  admin_id      Int
+  nama_cust     String                                  @db.VarChar(200)
+  proyek        String?                                 @db.VarChar(255)
+  nama_pemohon  String                                  @db.VarChar(200)
+  status_kirim  surat_perjanjian_kerjasama_status_kirim @default(belum_dikirim)
+  tanggal_kirim DateTime?                               @db.Date
+  lampiran      String?                                 @db.VarChar(255)
+  created_at    DateTime?                               @default(now()) @db.DateTime(0)
+  updated_at    DateTime?                               @default(now()) @db.DateTime(0)
+  admin         admin                                   @relation(fields: [admin_id], references: [id_admin], map: "fk_surat_perjanjian_kerjasama_admin")
+  sales         sales                                   @relation(fields: [sales_id], references: [id_sales], map: "fk_surat_perjanjian_kerjasama_sales")
+
+  @@index([admin_id], map: "idx_spk_admin")
+  @@index([sales_id], map: "idx_spk_sales")
+}
+
+model tb_fhdpe {
+  id        Int      @id @default(autoincrement())
+  tipe_fit  String?  @db.VarChar(255)
+  nama_fit  String?  @db.VarChar(255)
+  size_fit  String?  @db.VarChar(255)
+  harga_fit Decimal? @db.Decimal(10, 0)
+}
+
+model tb_fjis {
+  id        Int     @id @default(autoincrement())
+  tipe_fit  String  @db.VarChar(255)
+  nama_fit  String  @db.VarChar(255)
+  size_fit  String  @db.VarChar(255)
+  harga_fit Decimal @db.Decimal(10, 0)
+}
+
+model tb_login {
+  id_user       Int           @id @default(autoincrement())
+  user          String        @unique(map: "uniq_tb_login_user") @db.VarChar(50)
+  password      String        @db.VarChar(100)
+  role          String?       @db.VarChar(20)
+  session_token String?       @db.VarChar(64)
+  is_active     Boolean       @default(true)
+  user_access   user_access[]
+}
+
+model tb_pipa_etc {
+  id         Int      @id @default(autoincrement())
+  tipe_pipa  String?  @db.VarChar(255)
+  nama_pipa  String?  @db.VarChar(255)
+  size_pipa  String?  @db.VarChar(255)
+  harga_pipa Decimal? @db.Decimal(10, 0)
+}
+
+model tb_pipa_pe {
+  id    Int    @id @default(autoincrement()) @db.SmallInt
+  pn    String @db.VarChar(255)
+  size  String @db.VarChar(255)
+  berat Float  @db.Float
+}
+
+model user_access {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  id_user    Int
+  menu_key   String?  @db.VarChar(64)
+  can_view   Boolean? @default(false)
+  can_create Boolean? @default(false)
+  can_edit   Boolean? @default(false)
+  can_delete Boolean? @default(false)
+  module_key String?  @db.VarChar(64)
+  action_key String?  @db.VarChar(32)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  updated_at DateTime @default(now()) @db.Timestamp(0)
+  tb_login   tb_login @relation(fields: [id_user], references: [id_user], onDelete: Cascade, onUpdate: Restrict, map: "fk_user_access_user")
+
+  @@unique([id_user, menu_key], map: "unique_user_menu")
+  @@unique([id_user, module_key, action_key], map: "unique_user_module_action")
+  @@index([menu_key], map: "idx_menu_key")
+  @@index([module_key, action_key], map: "idx_module_action")
+  @@index([id_user], map: "idx_user")
+}
+
+model user_permissions {
+  id            Int         @id @default(autoincrement())
+  id_user       Int
+  permission_id Int
+  created_at    DateTime    @default(now()) @db.Timestamp(0)
+  permissions   permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_user_permissions_permission")
+
+  @@unique([id_user, permission_id], map: "uniq_user_permission")
+  @@index([permission_id], map: "idx_user_permissions_permission")
+  @@index([id_user], map: "idx_user_permissions_user")
+}
+
+enum activity_log_role {
+  admin
+  master
+}
+
+enum surat_garansi_pabrik_status_dokumen_asli {
+  belum_dikirim
+  sudah_dikirim
+}
+
+enum surat_dukungan_status_dokumen_asli {
+  belum_dikirim
+  sudah_dikirim
+}
+
+enum surat_perjanjian_kerjasama_status_kirim {
+  belum_dikirim
+  sudah_dikirim
+}
+
+enum surat_penunjukan_keagenan_status_dokumen_asli {
+  belum_dikirim
+  sudah_dikirim
+}
